@@ -232,7 +232,7 @@ Main ideas used in training:
 
 ### BiLSTM baseline
 
-The BiLSTM baseline was trained on 19,824 IMDb reviews and evaluated on 4,957 validation reviews using the frozen partitions. It used seed `42`, Python 3.12.6, and TensorFlow 2.21.0. The reference artifacts are stored locally in `model/seed_42/run_01/`.
+The BiLSTM baseline was trained on 19,824 IMDb reviews and evaluated on 4,957 validation reviews using the frozen partitions. It used seed `42`, Python 3.12.6, and TensorFlow 2.21.0. The reference artifacts are stored locally in `model/bilstm/seed_42/run_01/`.
 
 | Epoch | Validation Loss | Validation Accuracy |
 |---|---:|---:|
@@ -329,7 +329,7 @@ Run the baseline with the default run name:
 python -m src.sentiment_model.training
 ```
 
-The default command writes to `model/seed_42/run_01/`. For a new experiment, choose a fresh run name that describes the change. For example, after configuring a variant with a sequence length of 300 tokens:
+The default command writes to `model/bilstm/seed_42/run_01/`. For a new experiment, choose a fresh run name that describes the change. For example, after configuring a variant with a sequence length of 300 tokens:
 
 ```bash
 python -c "from src.sentiment_model.training import main; main('run_01_seq300')"
@@ -399,7 +399,7 @@ The official IMDb test split is reserved for the final comparison.
 
 Run this command from the project root with the virtual environment activated.
 
-The API loads the model from `model/sentiment_model.keras`. To serve the BiLSTM baseline, copy `model/seed_42/run_01/sentiment_model.keras` to `model/sentiment_model.keras`. This replaces any model already stored at the destination.
+The API loads the model from `model/sentiment_model.keras`. To serve the BiLSTM baseline, copy `model/bilstm/seed_42/run_01/sentiment_model.keras` to `model/sentiment_model.keras`. This replaces any model already stored at the destination.
 If it is missing, complete the data preparation and training steps first.
 Starting the API loads the saved model; it does not train it.
 

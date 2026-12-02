@@ -32,6 +32,7 @@ model/*.keras
 model/*.h5
 /model/seed_*/run_*/
 /model/distilbert/
+/model/bilstm/
 
 # Logs / temp
 logs/
