@@ -16,6 +16,8 @@ from src.distilbert_model.data import encode_batch
 from src.sentiment_model.config import TRAIN_PATH, PARTITIONS_PATH
 from src.sentiment_model.data import load_train_validation
 
+from src.comparison.metrics import summarize_binary_metrics
+
 
 def count_confusion_matrix(
     logits: torch.Tensor,
@@ -69,33 +71,6 @@ def evaluate_classifier(
     return accuracy, confusion_matrix
 
 
-def compute_positive_precision(confusion_matrix: torch.Tensor) -> float:
-    """Return precision for the positive class."""
-    TP = confusion_matrix[1, 1].item()
-    FP = confusion_matrix[0, 1].item()
-
-    if TP + FP == 0:
-        return 0.0
-    return TP / (TP + FP)
-
-
-def compute_positive_recall(confusion_matrix: torch.Tensor) -> float:
-    """Return recall for the positive class."""
-    TP = confusion_matrix[1, 1].item()
-    FN = confusion_matrix[1, 0].item()
-
-    if TP + FN == 0:
-        return 0.0
-    return TP / (TP + FN)
-
-
-def compute_f1(precision: float, recall: float) -> float:
-    """Return the harmonic mean of precision and recall."""
-    if precision + recall == 0:
-        return 0.0
-    return 2 * precision * recall / (precision + recall)
-
-
 def main() -> None:
     """Evaluate a local DistilBERT checkpoint on a frozen IMDb split."""
     parser = argparse.ArgumentParser(
@@ -124,34 +99,33 @@ def main() -> None:
     train_df, val_df = load_train_validation(TRAIN_PATH, PARTITIONS_PATH)
 
     examples = train_df if args.split == "train" else val_df
-    accuracy, confusion_matrix = evaluate_classifier(
+    _, confusion_tensor = evaluate_classifier(
         model, tokenizer, examples, batch_size=2
     )
 
-    precision = compute_positive_precision(confusion_matrix)
-    recall = compute_positive_recall(confusion_matrix)
-    f1_score = compute_f1(precision, recall)
+    confusion_matrix = confusion_tensor.tolist()
+    metrics = summarize_binary_metrics(confusion_matrix)
 
     print(f"\n{args.split} set:\n")
-    print(f"Accuracy: {accuracy:.2%}")
-    print(f"Positive-class precision: {precision:.2%}")
-    print(f"Positive-class recall: {recall:.2%}")
-    print(f"Positive-class F1: {f1_score:.2%}")
+    print(f"Accuracy: {metrics["accuracy"]:.2%}")
+    print(f"Positive-class precision: {metrics["precision"]:.2%}")
+    print(f"Positive-class recall: {metrics["recall"]:.2%}")
+    print(f"Positive-class F1: {metrics["f1_score"]:.2%}")
     print("Confusion matrix (rows: true labels, columns: predicted labels):")
     print(confusion_matrix)
 
-    metrics = {
+    metrics_to_save = {
         f"{args.split}_size": len(examples),
-        "accuracy": accuracy,
-        "precision": precision,
-        "recall": recall,
-        "f1_score": f1_score,
-        "confusion_matrix": confusion_matrix.tolist(),
+        "accuracy": metrics["accuracy"],
+        "precision": metrics["precision"],
+        "recall": metrics["recall"],
+        "f1_score": metrics["f1_score"],
+        "confusion_matrix": confusion_matrix,
     }
 
     metrics_path = args.checkpoint_dir.parent / f"{args.split}_metrics.json"
     with open(metrics_path, mode="w", encoding="utf-8") as metrics_file:
-        json.dump(metrics, metrics_file, indent=2)
+        json.dump(metrics_to_save, metrics_file, indent=2)
 
 
 if __name__ == "__main__":
