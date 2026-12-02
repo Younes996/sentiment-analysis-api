@@ -279,6 +279,46 @@ Run artifacts are stored under `model/distilbert/seed_42/<run-name>/`. The
 official IMDb test split remains untouched and is reserved for the final model
 comparison.
 
+### Latency benchmark
+
+Both seed-42 checkpoints were benchmarked on the same Intel Core i5-4310U CPU. Each model processed the same 5 warm-up reviews and 100 timed reviews from the frozen IMDb validation split, in the same order. The sample was drawn with `random_state=42`.
+
+Each timed call processed one raw review and returned a positive-class score. Timing includes preprocessing and inference. Model and tokenizer loading and warm-up are excluded. The BiLSTM uses Keras `model.predict()`, and DistilBERT uses a PyTorch forward pass in inference mode. The p95 uses the nearest-rank method.
+
+| Model | Median latency | p95 latency |
+|---|---:|---:|
+| BiLSTM | 93.12 ms | 180.67 ms |
+| DistilBERT | 283.65 ms | 623.21 ms |
+
+Run from the repository root with both local checkpoints available:
+
+```powershell
+python -m src.comparison.latency model/bilstm/seed_42/run_01/sentiment_model.keras model/distilbert/seed_42/run_01/checkpoint
+```
+
+### Model comparison
+
+The table compares the two reference checkpoints trained with seed 42.
+
+| Metric | BiLSTM | Fine-tuned DistilBERT |
+|---|---:|---:|
+| Validation accuracy | 82.95% | 89.31% |
+| Validation positive-class F1 | 81.70% | 89.65% |
+| Saved artifact size | 16.09 MiB | 256.10 MiB |
+| Warm CPU latency, median / p95 | 93.12 / 180.67 ms | 283.65 / 623.21 ms |
+| Recorded training time | About 12 min for 3 epochs | About 8 h 39 min for 1 epoch |
+
+DistilBERT gained 7.95 percentage points in positive-class F1 on the frozen
+IMDb validation split. The BiLSTM used less disk space and had lower median
+and p95 latency in this CPU benchmark. The DistilBERT artifact size includes
+its tokenizer and configuration.
+
+The training timings cover different stages. The BiLSTM timing includes
+validation after each epoch. The DistilBERT timing also includes model
+loading and checkpoint saving. These figures give an approximate view of
+training cost. Variation across training seeds was not measured. The official
+IMDb test split remains reserved for the final comparison.
+
 ---
 
 ## Installation
