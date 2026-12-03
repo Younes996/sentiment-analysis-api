@@ -2,7 +2,7 @@ import unittest
 
 from src.comparison.latency import summarize_latencies
 
-class TestComparisonMetrics(unittest.TestCase):
+class TestComparisonLatency(unittest.TestCase):
 
     def test_summarize_latencies(self) -> None:
         latencies = list(range(20, 0, -1))
