@@ -289,4 +289,3 @@ class TestRunFinalEvaluation(unittest.TestCase):
                 )
 
         mock_load.assert_not_called()
-
