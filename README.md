@@ -242,7 +242,8 @@ The BiLSTM baseline was trained on 19,824 IMDb reviews and evaluated on 4,957 va
 
 Early stopping monitored validation loss with a patience of two epochs. Training stopped after epoch 3 and restored the weights from epoch 1, which had the lowest validation loss. The saved model achieved 90.45% training accuracy and 82.95% validation accuracy. The highest validation accuracy observed during training was 85.56% at epoch 3.
 
-The official IMDb test set is reserved for the final model comparison.
+The official IMDb test split was held out during model selection and used for
+the final comparison.
 
 ### DistilBERT experiments
 
@@ -276,8 +277,8 @@ monitored for overfitting. However, it remains the selected checkpoint because
 it provides the best validation accuracy and F1 score.
 
 Run artifacts are stored under `model/distilbert/seed_42/<run-name>/`. The
-official IMDb test split remains untouched and is reserved for the final model
-comparison.
+official IMDb test split was held out during model selection and used for the
+final comparison.
 
 ### Latency benchmark
 
@@ -317,7 +318,27 @@ The training timings cover different stages. The BiLSTM timing includes
 validation after each epoch. The DistilBERT timing also includes model
 loading and checkpoint saving. These figures give an approximate view of
 training cost. Variation across training seeds was not measured. The official
-IMDb test split remains reserved for the final comparison.
+IMDb test split was used for the final comparison after both checkpoints had
+been selected on the validation split.
+
+### Official IMDb test results
+
+The two seed-42 reference checkpoints were selected using the frozen validation
+split and then evaluated on the same 25,000 reviews from the official IMDb test
+split. The BiLSTM predicted positive when its score was at least 0.5. DistilBERT
+selected the class with the highest logit.
+
+| Metric | BiLSTM | Fine-tuned DistilBERT |
+|---|---:|---:|
+| Accuracy | 82.13% | 90.18% |
+| Positive-class precision | 88.91% | 88.16% |
+| Positive-class recall | 73.41% | 92.82% |
+| Positive-class F1 | 80.42% | 90.43% |
+
+DistilBERT achieved a 10.01 percentage-point gain in positive-class F1.
+It missed 898 positive reviews versus 3,324 for the BiLSTM, while producing
+1,558 false positives versus 1,144. The BiLSTM had a smaller saved artifact
+and lower warm CPU latency in the benchmark above.
 
 ---
 
@@ -386,7 +407,8 @@ Each run writes:
 
 Keep the baseline run directory as the reference for later experiments. Give each variant a fresh name beginning with `run_`, such as `run_01_seq300`, and record the setting or preprocessing change alongside its validation results.
 
-The script loads the frozen training and validation partitions. The official test set is reserved for the final comparison.
+The script loads the frozen training and validation partitions. The official
+test split was evaluated separately in the final comparison.
 
 ### Train and evaluate DistilBERT
 
@@ -431,7 +453,7 @@ name as in the training command:
 
 The evaluation prints accuracy, positive-class precision, recall, F1, and the
 confusion matrix. It also writes `validation_metrics.json` in the run directory.
-The official IMDb test split is reserved for the final comparison.
+The official IMDb test split was evaluated separately in the final comparison.
 
 ---
 
