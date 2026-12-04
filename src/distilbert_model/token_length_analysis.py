@@ -3,8 +3,8 @@
 from transformers import AutoTokenizer
 
 from src.distilbert_model.config import CHECKPOINT_ID, CHECKPOINT_REVISION
-from src.sentiment_model.config import PARTITIONS_PATH, TRAIN_PATH
-from src.sentiment_model.data import load_train_validation
+from src.bilstm_model.config import PARTITIONS_PATH, TRAIN_PATH
+from src.bilstm_model.data import load_train_validation
 
 
 def main():

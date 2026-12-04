@@ -12,9 +12,9 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 from src.distilbert_model.config import MAX_LENGTH
 
 
-from src.sentiment_model.config import TRAIN_PATH, PARTITIONS_PATH
-from src.sentiment_model.data import load_train_validation
-from src.sentiment_model.evaluation import load_bilstm_checkpoint, predict_positive_scores
+from src.bilstm_model.config import TRAIN_PATH, PARTITIONS_PATH
+from src.bilstm_model.data import load_train_validation
+from src.bilstm_model.evaluation import load_bilstm_checkpoint, predict_positive_scores
 
 def select_latency_reviews() -> tuple[list[str], list[str]]:
     """Return 5 warm-up reviews and 100 timed reviews from the frozen IMDb validation split."""

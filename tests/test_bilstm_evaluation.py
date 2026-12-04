@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from src.sentiment_model.evaluation import (
+from src.bilstm_model.evaluation import (
     predict_positive_scores,
     evaluate_binary_classifier
 )
@@ -30,7 +30,7 @@ class TestBiLSTMEvaluation(unittest.TestCase):
         model = Mock()
         texts = ["First", "Second", "Third"]
         with patch(
-            "src.sentiment_model.evaluation.predict_positive_scores",
+            "src.bilstm_model.evaluation.predict_positive_scores",
             return_value=[0.49, 0.50, 0.51],
         ) as mock_predict_positive_scores:
             self.assertEqual(

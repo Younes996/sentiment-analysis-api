@@ -6,8 +6,8 @@ from hashlib import sha256
 
 import tensorflow as tf
 
-from src.sentiment_model.architecture import build_model, save_model_plot
-from src.sentiment_model.config import (
+from src.bilstm_model.architecture import build_model, save_model_plot
+from src.bilstm_model.config import (
     BATCH_SIZE,
     DENSE_UNITS,
     DROPOUT_RATE,
@@ -21,11 +21,11 @@ from src.sentiment_model.config import (
     SEQUENCE_LENGTH,
     TRAIN_PATH,
 )
-from src.sentiment_model.data import (
+from src.bilstm_model.data import (
     dataframe_to_dataset,
     load_train_validation,
 )
-from src.sentiment_model.evaluation import (
+from src.bilstm_model.evaluation import (
     evaluate_model,
     summarize_best_validation,
 )

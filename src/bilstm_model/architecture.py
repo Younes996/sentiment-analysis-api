@@ -1,12 +1,12 @@
 import tensorflow as tf
 
-from src.sentiment_model.config import (
+from src.bilstm_model.config import (
     DENSE_UNITS,
     DROPOUT_RATE,
     EMBEDDING_DIM,
     LSTM_UNITS,
 )
-from src.sentiment_model.preprocessing import custom_standardization
+from src.bilstm_model.preprocessing import custom_standardization
 
 
 def build_model(max_tokens: int, sequence_length: int, train_texts):

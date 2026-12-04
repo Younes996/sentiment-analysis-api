@@ -7,8 +7,8 @@ import pandas as pd
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from src.sentiment_model.evaluation import load_bilstm_checkpoint, predict_positive_scores
-from src.sentiment_model.config import TEST_PATH
+from src.bilstm_model.evaluation import load_bilstm_checkpoint, predict_positive_scores
+from src.bilstm_model.config import TEST_PATH
 from src.distilbert_model.data import encode_batch
 
 from src.comparison.metrics import (

@@ -13,8 +13,8 @@ from pandas import DataFrame
 
 from src.distilbert_model.data import encode_batch
 
-from src.sentiment_model.config import TRAIN_PATH, PARTITIONS_PATH
-from src.sentiment_model.data import load_train_validation
+from src.bilstm_model.config import TRAIN_PATH, PARTITIONS_PATH
+from src.bilstm_model.data import load_train_validation
 
 from src.comparison.metrics import summarize_binary_metrics
 

@@ -2,9 +2,9 @@
 
 import tensorflow as tf
 
-from src.sentiment_model.config import PARTITIONS_PATH, SEQUENCE_LENGTH, TRAIN_PATH
-from src.sentiment_model.data import load_train_validation
-from src.sentiment_model.preprocessing import custom_standardization
+from src.bilstm_model.config import PARTITIONS_PATH, SEQUENCE_LENGTH, TRAIN_PATH
+from src.bilstm_model.data import load_train_validation
+from src.bilstm_model.preprocessing import custom_standardization
 
 
 def main():

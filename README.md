@@ -85,7 +85,7 @@ sentiment-analysis-api/
 │   └── predict.py
 ├── src/
 │   ├── __init__.py
-│   └── sentiment_model/
+│   └── bilstm_model/
 │       ├── __init__.py
 │       ├── config.py
 │       ├── data.py
@@ -387,13 +387,13 @@ Prepare the [local IMDb exports](#prepare-the-local-exports), activate the virtu
 Run the baseline with the default run name:
 
 ```bash
-python -m src.sentiment_model.training
+python -m src.bilstm_model.training
 ```
 
 The default command writes to `model/bilstm/seed_42/run_01/`. For a new experiment, choose a fresh run name that describes the change. For example, after configuring a variant with a sequence length of 300 tokens:
 
 ```bash
-python -c "from src.sentiment_model.training import main; main('run_01_seq300')"
+python -c "from src.bilstm_model.training import main; main('run_01_seq300')"
 ```
 
 The run name identifies the output directory. The training settings are recorded in `config.json`. The script stops before training if the target directory already exists.

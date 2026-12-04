@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import tensorflow as tf
 
-from src.sentiment_model.config import RANDOM_SEED
+from src.bilstm_model.config import RANDOM_SEED
 
 
 def load_train_validation(

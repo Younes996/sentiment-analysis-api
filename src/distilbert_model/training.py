@@ -26,8 +26,8 @@ from src.distilbert_model.config import (
     RUNS_DIR
 )
 
-from src.sentiment_model.config import TRAIN_PATH, PARTITIONS_PATH
-from src.sentiment_model.data import load_train_validation
+from src.bilstm_model.config import TRAIN_PATH, PARTITIONS_PATH
+from src.bilstm_model.data import load_train_validation
 
 
 def train_step(

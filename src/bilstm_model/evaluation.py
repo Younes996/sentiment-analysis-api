@@ -4,9 +4,9 @@ import argparse
 
 import tensorflow as tf
 
-from src.sentiment_model.preprocessing import custom_standardization
-from src.sentiment_model.config import TRAIN_PATH, PARTITIONS_PATH
-from src.sentiment_model.data import load_train_validation
+from src.bilstm_model.preprocessing import custom_standardization
+from src.bilstm_model.config import TRAIN_PATH, PARTITIONS_PATH
+from src.bilstm_model.data import load_train_validation
 
 from src.comparison.metrics import (
     predict_binary_labels,

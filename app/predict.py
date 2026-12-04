@@ -2,7 +2,7 @@ from pathlib import Path
 
 import tensorflow as tf
 
-from src.sentiment_model.preprocessing import custom_standardization
+from src.bilstm_model.preprocessing import custom_standardization
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MODEL_PATH = PROJECT_ROOT / "model" / "sentiment_model.keras"
