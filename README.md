@@ -1,12 +1,14 @@
 # Sentiment Analysis API
 
-An end-to-end NLP project for binary sentiment classification on IMDb movie reviews, built with **TensorFlow** and exposed through a **FastAPI** REST API.
+This project trains and compares two models for binary sentiment classification
+on IMDb movie reviews: a BiLSTM built with TensorFlow/Keras and a fine-tuned
+DistilBERT model built with PyTorch and Hugging Face Transformers. Both models
+use the same frozen data splits. The comparison covers classification quality,
+model size, and CPU inference latency.
 
-The project includes:
-- a custom text preprocessing pipeline,
-- a deep learning model based on **TextVectorization + Embedding + BiLSTM**,
-- model serving with FastAPI,
-- a clean modular structure ready for future improvements such as **Streamlit UI** and **Docker**.
+The FastAPI service runs the fine-tuned DistilBERT checkpoint by default.
+`POST /predict` accepts one text per request and returns the predicted label,
+the probability of the positive class, and the model identifier and version.
 
 
 ---
@@ -39,24 +41,22 @@ The project includes:
 This project performs **binary sentiment analysis** on movie reviews.
 Given a raw text review, the model predicts whether the sentiment is **positive** or **negative**.
 
-It was designed as a complete mini production-style NLP project with:
-- model training in TensorFlow,
-- reusable preprocessing logic,
-- model serialization,
-- and serving through a FastAPI API.
+The project includes data preparation, separate training and evaluation
+pipelines for each model, and a FastAPI inference service.
 
 ---
 
 ## Features
 
 - Binary sentiment classification on **IMDb** reviews
-- Deep learning pipeline built with **TensorFlow / Keras**
+- BiLSTM training with **TensorFlow / Keras**
+- DistilBERT fine-tuning with **PyTorch / Hugging Face Transformers**
 - Custom text cleaning with a reusable `custom_standardization` function
 - `TextVectorization` integrated into the model pipeline
 - **Bidirectional LSTM** for contextual sequence learning
 - Frozen train and validation partitions for reproducible experiments
 - **EarlyStopping** based on validation loss
-- FastAPI inference service
+- FastAPI inference service running the selected DistilBERT checkpoint
 - Architecture image included for documentation
 - Project structure ready for **Streamlit** and **Docker**
 
@@ -66,8 +66,11 @@ It was designed as a complete mini production-style NLP project with:
 
 - Python
 - TensorFlow
+- PyTorch
+- Hugging Face Transformers
 - FastAPI
 - Uvicorn
+- Pydantic
 - Scikit-learn
 - pandas
 - NumPy
@@ -79,43 +82,49 @@ It was designed as a complete mini production-style NLP project with:
 ```text
 sentiment-analysis-api/
 ├── app/
-│   ├── __init__.py
 │   ├── main.py
-│   ├── schemas.py
-│   └── predict.py
+│   ├── predict.py
+│   └── schemas.py
 ├── src/
-│   ├── __init__.py
-│   └── bilstm_model/
-│       ├── __init__.py
-│       ├── config.py
-│       ├── data.py
-│       ├── preprocessing.py
-│       ├── architecture.py
-│       ├── training.py
-│       └── evaluation.py
-├── model/
-│   ├── sentiment_model.keras
-│   └── model_architecture.png
+│   ├── bilstm_model/              # Keras training, preprocessing, and evaluation
+│   ├── distilbert_model/          # PyTorch training, tokenization, and evaluation
+│   └── comparison/
+│       ├── final_evaluation.py
+│       ├── latency.py
+│       └── metrics.py
+├── tests/
+│   ├── test_api.py
+│   ├── test_bilstm_evaluation.py
+│   ├── test_comparison_latency.py
+│   ├── test_comparison_metrics.py
+│   ├── test_final_evaluation.py
+│   ├── test_predict.py
+│   ├── test_prediction_errors.py
+│   └── test_schemas.py
 ├── data/
-│   ├── build_imdb_csv.py
 │   ├── audit_imdb_duplicates.py
-│   ├── imdb_partitions.csv
-│   ├── imdb_train.csv
-│   ├── imdb_test.csv
-│   └── aclImdb/
-├── notebooks/
-├── README.md
+│   ├── build_imdb_csv.py
+│   └── imdb_partitions.csv
+├── model/                         # Local trained artifacts
+│   ├── bilstm/seed_42/run_01/
+│   └── distilbert/seed_42/run_01/
+│       ├── checkpoint/
+│       └── serving.json
 ├── requirements.txt
+├── requirements-dev.txt
+├── requirements-distilbert.txt
+├── README.md
 └── .gitignore
 ```
 
-The raw IMDb dataset, review exports, and trained model files are kept locally. The partition manifest is tracked in Git.
+The raw IMDb dataset, generated review CSV files, and trained model artifacts
+are stored locally. The frozen partition manifest is tracked in Git.
 
 ---
 
 ## Dataset
 
-The model is trained on the **IMDb Large Movie Review Dataset** for binary sentiment classification.
+Both models are trained on the **IMDb Large Movie Review Dataset** for binary sentiment classification.
 
 ### Official Dataset Source
 
@@ -158,73 +167,77 @@ Use the tracked manifest for normal training. To regenerate it from the local ex
 
 ## Model Architecture
 
-The model is built as an end-to-end TensorFlow pipeline that takes **raw text** as input and outputs a **binary sentiment probability**.
+### BiLSTM
 
-### Architecture Overview
+#### Input and preprocessing
 
-- **InputLayer**: receives raw text as strings
-- **TextVectorization**: converts text into integer token sequences of fixed length
-- **Embedding**: maps tokens to dense vector representations
-- **Bidirectional LSTM**: captures context from both directions
-- **Dense + ReLU**: learns higher-level features
-- **Dropout**: reduces overfitting
-- **Dense + Sigmoid**: outputs a probability between `0` and `1`
+The Keras model takes raw text as input. Its `TextVectorization` layer applies
+`custom_standardization`, maps tokens to integer IDs, and produces a
+fixed-length sequence. The embedding layer maps those IDs to dense vectors
+and uses `mask_zero=True` so that the LSTM ignores padding tokens.
 
-### Model Diagram
+#### Encoder and classifier
 
-![Model Architecture](model/model_architecture.png)
+A bidirectional LSTM reads the embedded sequence in both directions. Its
+output passes through a dense layer with ReLU activation and a dropout layer.
+The final dense layer has one output with sigmoid activation, which gives
+the probability of the positive class.
 
-### Padding and Masking
+#### Architecture diagram
 
-The embedding layer uses:
+The reference run saves the diagram locally at
+`model/bilstm/seed_42/run_01/model_architecture.png`.
+The training script generates it with `tf.keras.utils.plot_model()`.
 
-```python
-mask_zero=True
-```
+On Windows, install Graphviz and add it to `PATH` to generate the diagram.
+Run `dot -V` to check the installation. Training can proceed if diagram
+generation fails.
 
-This allows the model to ignore padding tokens added after vectorization.
-As a result, padded values do not interfere with sequence learning inside the LSTM.
+### DistilBERT
 
-### Input / Output
+#### Input and preprocessing
 
-- **Input**: raw text review
-- **Output**: probability between `0` and `1`
-  - close to `1` → positive sentiment
-  - close to `0` → negative sentiment
+The saved WordPiece tokenizer converts raw text into token IDs, adds special
+tokens such as `[CLS]` and `[SEP]`, and supplies an attention mask. This project
+uses a limit of 256 tokens, including special tokens, for both fine-tuning
+and API inference.
 
-### Architecture Plot Generation
+#### Encoder and classifier
 
-The PNG architecture file is generated with:
+The DistilBERT encoder has six Transformer layers, with 12 self-attention
+heads per layer and a hidden size of 768. It produces a contextual
+representation for each input token.
 
-```python
-tf.keras.utils.plot_model(...)
-```
-
-On Windows, **Graphviz** must be installed separately and added to the system `PATH`.
-
-Check installation with:
-
-```bash
-dot -V
-```
-
-If Graphviz is not installed, training still works normally, but the architecture image will not be generated.
+The classification head takes the final representation of the `[CLS]` token
+and passes it through a linear layer, ReLU activation, dropout, and a final
+linear layer. The resulting two logits correspond to the negative and
+positive classes. During inference, the API applies softmax to the logits
+and returns the probability of the positive class.
 
 ---
 
 ## Training Configuration
 
-The training pipeline includes:
-- TensorFlow `tf.data.Dataset`
-- frozen train and validation assignments loaded by review ID
-- custom text preprocessing
-- model checkpointing through `.keras` serialization
-- `EarlyStopping` to reduce overfitting
+Both reference runs used seed 42 and the same frozen IMDb splits, with
+19,824 training reviews and 4,957 validation reviews. The official test split
+was held out until the final comparison.
 
-Main ideas used in training:
-- raw text is cleaned through `custom_standardization`
-- text is vectorized inside the model pipeline
-- the final classifier predicts a sentiment score with sigmoid activation
+### BiLSTM
+
+The BiLSTM was trained from scratch with batches of 16 and a sequence length
+of 200 tokens. Training used Adam and binary cross-entropy, with a maximum of
+10 epochs. Early stopping monitored validation loss with a patience of two
+epochs and restored the weights with the lowest validation loss.
+
+### DistilBERT
+
+The reference run (`run_01`) started from the pretrained
+`distilbert/distilbert-base-uncased` checkpoint. It fine-tuned both the
+encoder and the classification head for one epoch with AdamW, a learning
+rate of `2e-5`, batches of two, and a limit of 256 tokens.
+
+The head-only variants froze the encoder and trained the classification head
+for one or three epochs. Their validation results are reported below.
 
 ---
 
@@ -340,6 +353,18 @@ It missed 898 positive reviews versus 3,324 for the BiLSTM, while producing
 1,558 false positives versus 1,144. The BiLSTM had a smaller saved artifact
 and lower warm CPU latency in the benchmark above.
 
+### Checkpoint served by the API
+
+The API serves the fully fine-tuned DistilBERT checkpoint (`run_01`). It
+achieved the highest positive-class F1 on the frozen validation split
+among the four runs: 89.65%, compared with 84.83% and 83.39% for the
+two DistilBERT head-only runs and 81.70% for the BiLSTM baseline.
+
+For the CPU demo, we prioritized classification quality. In the warm CPU
+benchmark, DistilBERT processed one review at a time with a median latency
+of 284 ms and a 95th-percentile latency of 623 ms. We considered that latency
+acceptable for the demo. These timings cover preprocessing and inference.
+
 ---
 
 ## Installation
@@ -375,6 +400,9 @@ Then install the dependencies:
 ```bash
 python -m pip install -r requirements.txt
 ```
+
+For DistilBERT training or API serving, install the additional dependencies
+described in [Run the API](#run-the-api).
 
 ---
 
@@ -412,22 +440,14 @@ test split was evaluated separately in the final comparison.
 
 ### Train and evaluate DistilBERT
 
-Prepare the local IMDb exports as described in the Dataset section. With the
-project virtual environment in `venv/`, install the CPU build of PyTorch and the
-DistilBERT dependencies:
-
-```bash
-./venv/Scripts/python.exe -m pip install "torch==2.15.0" --index-url https://download.pytorch.org/whl/cpu
-./venv/Scripts/python.exe -m pip install -r requirements-distilbert.txt
-```
+Prepare the local IMDb exports as described in the Dataset section. Activate
+the virtual environment and install the dependencies under [Run the API](#run-the-api).
 
 To reproduce the full fine-tuning settings of `run_01`, train for one epoch on
 the frozen IMDb training split and validate on the full validation split:
 
 ```bash
-./venv/Scripts/python.exe -m src.distilbert_model.training \
-  --run-name run_01_repro --epochs 1 --batch-size 2 \
-  --train-limit 19824 --val-limit 4957
+python -m src.distilbert_model.training --run-name run_01_repro --epochs 1 --batch-size 2 --train-limit 19824 --val-limit 4957
 ```
 
 To train only the classification head while keeping the DistilBERT encoder frozen,
@@ -435,9 +455,7 @@ add `--head-only`. For example, the three-epoch head-only experiment can be
 reproduced with:
 
 ```bash
-./venv/Scripts/python.exe -m src.distilbert_model.training \
-  --run-name run_03_head_only_3epochs_repro --epochs 3 --batch-size 2 \
-  --train-limit 19824 --val-limit 4957 --head-only
+python -m src.distilbert_model.training --run-name run_03_head_only_3epochs_repro --epochs 3 --batch-size 2 --train-limit 19824 --val-limit 4957 --head-only
 ```
 
 Choose an unused name for `--run-name`. The script saves the run configuration,
@@ -447,8 +465,7 @@ Evaluate the saved checkpoint on the frozen validation split. Use the same run
 name as in the training command:
 
 ```bash
-./venv/Scripts/python.exe -m src.distilbert_model.evaluation \
-  model/distilbert/seed_42/run_01_repro/checkpoint
+python -m src.distilbert_model.evaluation model/distilbert/seed_42/run_01_repro/checkpoint
 ```
 
 The evaluation prints accuracy, positive-class precision, recall, F1, and the
@@ -459,45 +476,61 @@ The official IMDb test split was evaluated separately in the final comparison.
 
 ## Run the API
 
-Run this command from the project root with the virtual environment activated.
+From the project root, activate the virtual environment. To use the CPU-only
+PyTorch build from the benchmark, install it first.
 
-The API loads the model from `model/sentiment_model.keras`. To serve the BiLSTM baseline, copy `model/bilstm/seed_42/run_01/sentiment_model.keras` to `model/sentiment_model.keras`. This replaces any model already stored at the destination.
-If it is missing, complete the data preparation and training steps first.
-Starting the API loads the saved model; it does not train it.
-
-```text
-uvicorn app.main:app --reload
+```bash
+python -m pip install "torch==2.15.0" --index-url https://download.pytorch.org/whl/cpu
 ```
 
-Wait for `Application startup complete.`, then open:
-http://127.0.0.1:8000/docs
+Install the project dependencies for DistilBERT and FastAPI.
 
-The `--reload` option restarts the application when source files change during development.
-Press `Ctrl+C` in the terminal to stop the server.
+```bash
+python -m pip install -r requirements-distilbert.txt
+```
+
+The API serves the fine-tuned DistilBERT checkpoint at
+`model/distilbert/seed_42/run_01/checkpoint/`. This directory must contain
+the saved model weights, model configuration, and tokenizer files.
+
+Create `model/distilbert/seed_42/run_01/serving.json` next to the `checkpoint/`
+directory with the following contents.
+
+```json
+{
+  "model_id": "distilbert",
+  "model_version": "seed_42/run_01"
+}
+```
+
+Start the server from the project root.
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+Wait for `Application startup complete.` before sending a request. The
+`--reload` option restarts the server when source files change during
+development. Press `Ctrl+C` to stop the server.
 
 ---
 
 ## API Documentation
 
-FastAPI automatically generates interactive documentation at:
-
-```text
-http://127.0.0.1:8000/docs
-```
+FastAPI provides interactive documentation at
+[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
 ---
 
 ## Example Request
 
 Send a `POST` request to `/predict` with `Content-Type: application/json`.
-
-The request body must contain a `text` field with a non-empty string.
-Strings containing only whitespace are rejected.
-Missing or invalid `text` values return HTTP `422`.
+Each request contains one text and produces one prediction. A missing,
+empty, or whitespace-only `text` returns HTTP `422`.
 
 ```json
 {
-  "text": "I really loved this movie. The acting was great and the story was moving."
+  "text": "I hated this movie. The plot was boring."
 }
 ```
 
@@ -505,66 +538,57 @@ Missing or invalid `text` values return HTTP `422`.
 
 ## Example Response
 
-An illustrative successful response (HTTP `200`):
+The request above returned HTTP `200` with the local reference checkpoint.
 
 ```json
 {
-  "prediction": "positive",
-  "score": 0.8214
+  "prediction": "negative",
+  "positive_probability": 0.008508012630045414,
+  "model_id": "distilbert",
+  "model_version": "seed_42/run_01"
 }
 ```
 
-- `prediction`: the selected class, either `positive` or `negative`.
-- `score`: the model score for the selected class, rounded to four decimal places.
-
-The model outputs a positive-class score `p`. The API selects `positive`
-when `p >= 0.5`, otherwise `negative`. The returned score is `p` for a
-positive prediction and `1 - p` for a negative prediction.
-
-This score does not guarantee that the prediction is correct.
+- `prediction` is the selected label, `positive` or `negative`.
+- `positive_probability` is the probability assigned to the positive class
+  for either label. The API selects `positive` when this value is at least
+  `0.5`, and `negative` otherwise.
+- `model_id` identifies the model used for inference.
+- `model_version` identifies the fine-tuned run used for inference.
 
 ---
 
 ## Notes on Model Loading
 
-The project uses a custom preprocessing function:
-
-```python
-custom_standardization
-```
-
-Because this function is part of the serialized TensorFlow pipeline, the model must be loaded with `custom_objects` in FastAPI:
-
-```python
-custom_objects={"custom_standardization": custom_standardization}
-```
-
-This ensures that inference uses the exact same preprocessing logic as training.
+FastAPI loads the saved model, tokenizer, and serving metadata at application
+startup. The model and tokenizer are loaded from local files. The tokenizer
+truncates inputs to at most 256 tokens, including special tokens.
 
 ---
 
 ## Tests
 
-From the project root, activate the virtual environment and install
-the development dependencies:
+From the project root, activate the virtual environment and install the
+DistilBERT and development dependencies.
 
-```text
-python -m pip install -r requirements-dev.txt
+```bash
+python -m pip install -r requirements-distilbert.txt -r requirements-dev.txt
 ```
 
-Run the automated tests:
+Run the automated tests.
 
-```text
+```bash
 python -m unittest discover -s tests -v
 ```
 
-The tests cover input validation, internal error handling, and HTTP
-prediction endpoints with simulated predictions.
+The suite covers input validation, internal error handling, the HTTP response
+contract, and the calculation of the positive-class probability from simulated
+logits. The API tests use mocks and run without the local checkpoint or a
+running Uvicorn server.
 
-They do not require the saved model or a running Uvicorn server.
-TensorFlow is still imported by the application during test discovery.
-
-These tests do not evaluate the trained model's predictive quality.
+The local checkpoint was also checked separately with FastAPI's `TestClient`.
+One positive and one negative example each returned HTTP `200` and the four
+fields shown above.
 
 ---
 
@@ -575,4 +599,3 @@ These tests do not evaluate the trained model's predictive quality.
 - Add a Streamlit frontend
 - Containerize the application with Docker
 - Deploy the API to Google Cloud Run
-- Add automated tests for inference and API endpoints

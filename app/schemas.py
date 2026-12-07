@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, field_validator
-
+from typing import Literal
 
 class TextInput(BaseModel):
     text: str = Field(min_length=1)
@@ -13,8 +13,10 @@ class TextInput(BaseModel):
 
 
 class PredictionResponse(BaseModel):
-    prediction: str
-    score: float
+    prediction: Literal["negative", "positive"]
+    positive_probability: float = Field(ge=0.0, le=1.0)
+    model_id: str
+    model_version: str
 
 
 class HealthResponse(BaseModel):

@@ -7,8 +7,6 @@ from app.predict import load_sentiment_model, predict_sentiment
 from app.schemas import HealthResponse, PredictionResponse, TextInput
 
 logger = logging.getLogger(__name__)
-MODEL_PATH = "model/sentiment_model.keras"
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

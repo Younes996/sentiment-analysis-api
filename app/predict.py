@@ -1,46 +1,82 @@
 from pathlib import Path
+import json
 
-import tensorflow as tf
+import torch
 
-from src.bilstm_model.preprocessing import custom_standardization
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from src.distilbert_model.config import MAX_LENGTH
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = PROJECT_ROOT / "model" / "sentiment_model.keras"
-model = None
+CHECKPOINT_PATH = PROJECT_ROOT / "model" / "distilbert" / "seed_42" / "run_01" / "checkpoint"
 
+model = None
+tokenizer = None
+serving_dict = None
 
 def load_sentiment_model() -> None:
-    """Load the trained sentiment analysis model into memory."""
-    global model
+    """Load the local DistilBERT model, tokenizer, and serving metadata."""
+    global model, tokenizer, serving_dict
 
-    if not MODEL_PATH.is_file():
+    if not CHECKPOINT_PATH.is_dir():
         raise FileNotFoundError(
-            f"Model file not found at {MODEL_PATH}. Train the model first."
+            f"DistilBERT checkpoint directory not found at {CHECKPOINT_PATH}."
         )
 
-    model = tf.keras.models.load_model(
-        MODEL_PATH,
-        custom_objects={"custom_standardization": custom_standardization},
+    serving_path = CHECKPOINT_PATH.parent / "serving.json"
+    with serving_path.open(encoding="utf-8") as metadata_file:
+        loaded_metadata = json.load(metadata_file)
+
+    if not isinstance(loaded_metadata, dict) or not all(
+        isinstance(loaded_metadata.get(field), str)
+        for field in ("model_id", "model_version")
+    ):
+        raise ValueError(
+            f"Serving metadata at {serving_path} must contain "
+            "string fields 'model_id' and 'model_version'."
+        )
+
+    loaded_tokenizer = AutoTokenizer.from_pretrained(
+        CHECKPOINT_PATH,
+        local_files_only=True,
     )
+    loaded_model = AutoModelForSequenceClassification.from_pretrained(
+        CHECKPOINT_PATH,
+        local_files_only=True,
+    )
+    loaded_model.eval()
+
+    tokenizer = loaded_tokenizer
+    model = loaded_model
+    serving_dict = loaded_metadata
 
 
-def predict_sentiment(text: str) -> dict:
-    """Run inference on a single text input and return prediction + score."""
-    global model
-
+def predict_sentiment(text: str) -> dict[str, str | float]:
+    """Predict sentiment for one text and return its positive probability and model metadata."""
     if model is None:
         raise RuntimeError("Model is not loaded.")
+    if tokenizer is None:
+        raise RuntimeError("Tokenizer is not loaded.")
+    if serving_dict is None:
+        raise RuntimeError("Metadata is missing.")
 
-    input_text = tf.constant([[text]], dtype=tf.string)
-    raw_prediction = model.predict(input_text, verbose=0)
-    prediction_value = float(raw_prediction[0][0])
-
-    label = "positive" if prediction_value >= 0.5 else "negative"
-    confidence = (
-        prediction_value if prediction_value >= 0.5 else 1 - prediction_value
+    model_inputs = tokenizer(
+        [text],
+        padding=True,
+        truncation=True,
+        max_length=MAX_LENGTH,
+        return_tensors="pt",
     )
+
+    with torch.inference_mode():
+        logits = model(**model_inputs).logits
+        positive_probability = torch.softmax(logits, dim=-1)[0, 1].item()
+
+    label = "positive" if positive_probability >= 0.5 else "negative"
 
     return {
         "prediction": label,
-        "score": round(float(confidence), 4),
+        "positive_probability": positive_probability,
+        "model_id": serving_dict["model_id"],
+        "model_version": serving_dict["model_version"],
     }
