@@ -26,6 +26,7 @@ the probability of the positive class, and the model identifier and version.
 - [Installation](#installation)
 - [Train the Model](#train-the-model)
 - [Run the API](#run-the-api)
+- [Run the Streamlit Client](#run-the-streamlit-client)
 - [API Documentation](#api-documentation)
 - [Example Request](#example-request)
 - [Example Response](#example-response)
@@ -58,7 +59,7 @@ pipelines for each model, and a FastAPI inference service.
 - **EarlyStopping** based on validation loss
 - FastAPI inference service running the selected DistilBERT checkpoint
 - Architecture image included for documentation
-- Project structure ready for **Streamlit** and **Docker**
+- **Streamlit** client for submitting reviews to the FastAPI prediction endpoint.
 
 ---
 
@@ -515,6 +516,34 @@ development. Press `Ctrl+C` to stop the server.
 
 ---
 
+## Run the Streamlit Client
+
+Follow [Run the API](#run-the-api) to set up the API dependencies and
+the local DistilBERT checkpoint. When working on the Streamlit client,
+start the API from the project root with:
+
+```bash
+python -m uvicorn app.main:app
+```
+
+Wait for `Application startup complete.`, then open a second terminal
+in the project root and activate the virtual environment. Install the
+client dependencies and start Streamlit:
+
+```bash
+python -m pip install -r requirements-streamlit.txt
+python -m streamlit run streamlit_app.py
+```
+
+Open [http://localhost:8501](http://localhost:8501), enter one movie review,
+and click **Analyze**. The client sends one `POST /predict` request per
+valid submission and displays the predicted label, positive probability,
+model ID, and model version. The positive probability always refers to
+the `positive` class. For example, `0.0085` is displayed as `0.85%`
+even when the predicted label is `negative`.
+
+---
+
 ## API Documentation
 
 FastAPI provides interactive documentation at
@@ -596,6 +625,5 @@ fields shown above.
 
 - Improve performance through hyperparameter tuning
 - Compare BiLSTM with GRU, CNN, and Transformer-based models
-- Add a Streamlit frontend
 - Containerize the application with Docker
 - Deploy the API to Google Cloud Run
